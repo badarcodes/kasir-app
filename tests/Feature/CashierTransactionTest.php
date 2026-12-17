@@ -69,8 +69,8 @@ class CashierTransactionTest extends TestCase
         $this->assertEquals(10000.00, (float) $transaction->change_amount);
         $this->assertCount(2, $transaction->items);
 
-        $this->assertSame(8, $productA->fresh()->stock);
-        $this->assertSame(5, $productB->fresh()->stock);
+        $this->assertEquals(8.0, (float) $productA->fresh()->stock);
+        $this->assertEquals(5.0, (float) $productB->fresh()->stock);
     }
 
     public function test_checkout_rolls_back_when_stock_is_insufficient(): void
@@ -109,8 +109,8 @@ class CashierTransactionTest extends TestCase
 
         $this->assertDatabaseCount('transactions', 0);
         $this->assertDatabaseCount('transaction_items', 0);
-        $this->assertSame(10, $productA->fresh()->stock);
-        $this->assertSame(2, $productB->fresh()->stock);
+        $this->assertEquals(10.0, (float) $productA->fresh()->stock);
+        $this->assertEquals(2.0, (float) $productB->fresh()->stock);
     }
 
     public function test_checkout_fails_when_paid_amount_is_less_than_total(): void
@@ -137,6 +137,6 @@ class CashierTransactionTest extends TestCase
         $response->assertRedirect('/kasir');
         $response->assertSessionHasErrors('paid_amount');
         $this->assertDatabaseCount('transactions', 0);
-        $this->assertSame(6, $product->fresh()->stock);
+        $this->assertEquals(6.0, (float) $product->fresh()->stock);
     }
 }

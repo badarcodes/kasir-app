@@ -7,6 +7,7 @@ use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -48,18 +49,21 @@ class ProductController extends Controller
         Product::query()->create([
             'sku' => strtoupper(trim($validated['sku'])),
             'name' => trim($validated['name']),
-            'category_id' => $validated['category_id'] ?: null,
-            'unit' => trim($validated['unit']),
-            'purchase_price' => $validated['purchase_price'],
-            'selling_price' => $validated['selling_price'],
-            'stock' => $validated['stock'],
+            'category_id' => ! empty($validated['category_id']) ? $validated['category_id'] : null,
+            'unit' => trim($validated['unit'] ?? ($validated['selling_price'] > 0 ? 'pcs' : 'kg')),
+            'purchase_price' => $validated['purchase_price'] ?? 0,
+            'selling_price' => $validated['selling_price'] ?? 0,
+            'purchase_price_kg' => $validated['purchase_price_kg'] ?? 0,
+            'selling_price_kg' => $validated['selling_price_kg'] ?? 0,
+            'stock' => $validated['stock'] ?? 0,
+            'stock_kg' => $validated['stock_kg'] ?? 0,
             'min_stock' => $validated['min_stock'] ?? 5,
             'is_active' => true,
         ]);
 
         return redirect()
             ->route('products.index')
-            ->with('status', 'Barang berhasil ditambahkan.');
+            ->with('status', 'Data kue berhasil ditambahkan.');
     }
 
     public function edit(Product $product): View
@@ -76,17 +80,20 @@ class ProductController extends Controller
         $product->update([
             'sku' => strtoupper(trim($validated['sku'])),
             'name' => trim($validated['name']),
-            'category_id' => $validated['category_id'] ?: null,
-            'unit' => trim($validated['unit']),
-            'purchase_price' => $validated['purchase_price'],
-            'selling_price' => $validated['selling_price'],
-            'stock' => $validated['stock'],
+            'category_id' => ! empty($validated['category_id']) ? $validated['category_id'] : null,
+            'unit' => trim($validated['unit'] ?? $product->unit),
+            'purchase_price' => $validated['purchase_price'] ?? 0,
+            'selling_price' => $validated['selling_price'] ?? 0,
+            'purchase_price_kg' => $validated['purchase_price_kg'] ?? 0,
+            'selling_price_kg' => $validated['selling_price_kg'] ?? 0,
+            'stock' => $validated['stock'] ?? 0,
+            'stock_kg' => $validated['stock_kg'] ?? 0,
             'min_stock' => $validated['min_stock'] ?? $product->min_stock,
         ]);
 
         return redirect()
             ->route('products.index')
-            ->with('status', 'Data barang berhasil diperbarui.');
+            ->with('status', 'Data kue berhasil diperbarui.');
     }
 
     public function destroy(Product $product): RedirectResponse
@@ -95,7 +102,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('products.index')
-            ->with('status', 'Barang berhasil dihapus.');
+            ->with('status', 'Data kue berhasil dihapus.');
     }
 
     /**
@@ -103,7 +110,7 @@ class ProductController extends Controller
      */
     private function validateProduct(Request $request, ?int $ignoreId = null): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'sku' => [
                 'required',
                 'string',
@@ -112,19 +119,29 @@ class ProductController extends Controller
             ],
             'name' => ['required', 'string', 'max:150'],
             'category_id' => ['nullable', 'exists:categories,id'],
-            'unit' => ['required', 'string', 'max:30'],
-            'purchase_price' => ['required', 'numeric', 'min:0'],
-            'selling_price' => ['required', 'numeric', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'min_stock' => ['nullable', 'integer', 'min:0'],
+            'unit' => ['nullable', 'string', 'max:30'],
+            'purchase_price' => ['nullable', 'numeric', 'min:0'],
+            'selling_price' => ['nullable', 'numeric', 'min:0'],
+            'purchase_price_kg' => ['nullable', 'numeric', 'min:0'],
+            'selling_price_kg' => ['nullable', 'numeric', 'min:0'],
+            'stock' => ['nullable', 'numeric', 'min:0'],
+            'stock_kg' => ['nullable', 'numeric', 'min:0'],
+            'min_stock' => ['nullable', 'numeric', 'min:0'],
         ], [
-            'sku.required' => 'Kode barang wajib diisi.',
-            'sku.unique' => 'Kode barang sudah digunakan.',
-            'name.required' => 'Nama barang wajib diisi.',
-            'unit.required' => 'Satuan wajib diisi.',
-            'purchase_price.required' => 'Harga beli wajib diisi.',
-            'selling_price.required' => 'Harga jual wajib diisi.',
-            'stock.required' => 'Stok awal wajib diisi.',
+            'sku.required' => 'Kode kue wajib diisi.',
+            'sku.unique' => 'Kode kue sudah digunakan.',
+            'name.required' => 'Nama kue wajib diisi.',
         ]);
+
+        $pricePcs = (float) ($validated['selling_price'] ?? 0);
+        $priceKg = (float) ($validated['selling_price_kg'] ?? 0);
+
+        if ($pricePcs <= 0 && $priceKg <= 0) {
+            throw ValidationException::withMessages([
+                'selling_price' => 'Isi minimal salah satu harga jual: Harga Jual per Pcs atau Harga Jual per Kg.',
+            ]);
+        }
+
+        return $validated;
     }
 }

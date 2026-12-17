@@ -80,7 +80,7 @@ class StageThreeCompletionTest extends TestCase
         $checkoutResponse->assertSessionHas('last_transaction');
 
         // 4. Verifikasi stok berkurang dan snapshot purchase_price tersimpan
-        $this->assertSame(16, $product->fresh()->stock);
+        $this->assertEquals(16.0, (float) $product->fresh()->stock);
 
         $transaction = Transaction::query()->with('items')->firstOrFail();
         $this->assertSame(1, $transaction->items->count());

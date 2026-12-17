@@ -29,19 +29,21 @@ class DashboardController extends Controller
 
         $totalProducts = Product::query()->count();
         $totalCategories = Category::query()->count();
-        $totalStock = (int) Product::query()->sum('stock');
-        $lowStockCount = Product::query()->whereColumn('stock', '<=', 'min_stock')->count();
+        $totalStock = (float) Product::query()->sum('stock');
+        $totalStockKg = (float) Product::query()->sum('stock_kg');
+
+        $lowStockProducts = Product::query()
+            ->with('category')
+            ->get()
+            ->filter(fn (Product $product) => $product->isLowStock())
+            ->values();
+
+        $lowStockCount = $lowStockProducts->count();
+        $lowStockProducts = $lowStockProducts->take(5);
 
         $recentTransactions = Transaction::query()
             ->withCount('items')
             ->latest('transacted_at')
-            ->limit(5)
-            ->get();
-
-        $lowStockProducts = Product::query()
-            ->with('category')
-            ->whereColumn('stock', '<=', 'min_stock')
-            ->orderBy('stock')
             ->limit(5)
             ->get();
 
@@ -54,6 +56,7 @@ class DashboardController extends Controller
             'totalProducts',
             'totalCategories',
             'totalStock',
+            'totalStockKg',
             'lowStockCount',
             'recentTransactions',
             'lowStockProducts'

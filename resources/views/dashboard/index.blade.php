@@ -46,7 +46,7 @@
                 </div>
                 <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
                     <span>Hari ini: <strong class="font-semibold text-sky-700">{{ $todayTransactions }} transaksi</strong></span>
-                    <a href="{{ route('transactions.index') }}" class="font-medium text-emerald-600 hover:text-emerald-700">Lihat riwayat &rarr;</a>
+                    <span class="text-slate-400">Status selesai</span>
                 </div>
             </div>
 
@@ -67,8 +67,8 @@
                     </div>
                 </div>
                 <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-                    <span>Total stok: <strong class="font-semibold text-slate-700">{{ number_format($totalStock, 0, ',', '.') }}</strong></span>
-                    <span>{{ $totalCategories }} kategori &middot;
+                    <span>Stok: <strong class="font-semibold text-slate-700">{{ \App\Models\Product::formatQty($totalStock) }} pcs</strong> &middot; <strong class="font-semibold text-amber-700">{{ \App\Models\Product::formatQty($totalStockKg) }} kg</strong></span>
+                    <span>
                         <strong class="{{ $lowStockCount > 0 ? 'text-amber-600' : 'text-emerald-600' }}">
                             {{ $lowStockCount }} menipis
                         </strong>
@@ -86,10 +86,6 @@
                         <h2 class="text-sm font-semibold text-slate-900">Transaksi Terbaru</h2>
                         <p class="text-xs text-slate-400">5 transaksi terakhir yang tercatat</p>
                     </div>
-                    <a href="{{ route('transactions.index') }}"
-                        class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
-                        Semua transaksi
-                    </a>
                 </div>
 
                 @if ($recentTransactions->isEmpty())
@@ -144,10 +140,6 @@
                         <h2 class="text-sm font-semibold text-slate-900">Stok Menipis</h2>
                         <p class="text-xs text-slate-400">Barang mendekati batas minimum</p>
                     </div>
-                    <a href="{{ route('products.index') }}"
-                        class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
-                        Data barang
-                    </a>
                 </div>
 
                 @if ($lowStockProducts->isEmpty())
@@ -164,9 +156,18 @@
                                         {{ $product->sku }} &middot; {{ $product->category?->name ?? 'Tanpa Kategori' }}
                                     </p>
                                 </div>
-                                <span class="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-600/15">
-                                    Sisa {{ $product->stock }} {{ $product->unit }}
-                                </span>
+                                <div class="flex shrink-0 flex-col items-end gap-1">
+                                    @if ($product->sellsPerPcs() && (float) $product->stock <= (float) $product->min_stock)
+                                        <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-600/15">
+                                            Sisa {{ \App\Models\Product::formatQty($product->stock) }} pcs
+                                        </span>
+                                    @endif
+                                    @if ($product->sellsPerKg() && (float) $product->stock_kg <= min(2, (float) $product->min_stock))
+                                        <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-600/15">
+                                            Sisa {{ \App\Models\Product::formatQty($product->stock_kg) }} kg
+                                        </span>
+                                    @endif
+                                </div>
                             </div>
                         @endforeach
                     </div>

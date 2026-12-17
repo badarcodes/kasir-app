@@ -57,6 +57,13 @@
             font-weight: 600;
             cursor: pointer;
             font-size: 12px;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+            color: #0f172a;
         }
 
         .btn-active {
@@ -65,9 +72,21 @@
             color: #ffffff;
         }
 
+        .btn-active:hover {
+            background: #1e293b;
+            border-color: #1e293b;
+            color: #ffffff;
+        }
+
         .btn-primary {
             background: #059669;
             border-color: #059669;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #047857;
+            border-color: #047857;
             color: #ffffff;
         }
 
@@ -208,7 +227,7 @@
             <div class="item-block">
                 <div class="item-name">{{ $item->product_name }}</div>
                 <div class="item-calc">
-                    <span>{{ $item->quantity }} x {{ number_format((float) $item->unit_price, 0, ',', '.') }}</span>
+                    <span>{{ \App\Models\Product::formatQty($item->quantity) }} {{ $item->unit }} x {{ number_format((float) $item->unit_price, 0, ',', '.') }}</span>
                     <span class="bold">{{ number_format((float) $item->subtotal, 0, ',', '.') }}</span>
                 </div>
             </div>

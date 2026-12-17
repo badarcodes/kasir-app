@@ -54,10 +54,10 @@
             </div>
 
             <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Barang Terjual</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Kue Terjual</p>
                 <p class="mt-2 text-2xl font-bold text-slate-900">
-                    {{ number_format($summary['total_items_sold'], 0, ',', '.') }}
-                    <span class="text-sm font-medium text-slate-400">unit</span>
+                    {{ \App\Models\Product::formatQty($summary['total_items_sold']) }}
+                    <span class="text-sm font-medium text-slate-400">pcs / kg</span>
                 </p>
             </div>
 
@@ -100,7 +100,7 @@
                                     {{ $row->tx_count }}
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-3.5 text-center text-slate-600">
-                                    {{ $row->items_sold }}
+                                    {{ \App\Models\Product::formatQty($row->items_sold) }}
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-3.5 text-right font-semibold text-slate-900">
                                     Rp {{ number_format((float) $row->revenue, 0, ',', '.') }}

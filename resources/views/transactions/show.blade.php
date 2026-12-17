@@ -57,9 +57,13 @@
                         @foreach ($transaction->items as $item)
                             <tr>
                                 <td class="py-3 font-medium text-slate-800">{{ $item->product_name }}</td>
-                                <td class="py-3 text-center text-slate-600">{{ $item->quantity }}</td>
+                                <td class="py-3 text-center text-slate-600">
+                                    {{ \App\Models\Product::formatQty($item->quantity) }}
+                                    <span class="text-xs uppercase text-slate-400">{{ $item->unit }}</span>
+                                </td>
                                 <td class="py-3 text-right text-slate-600">
                                     Rp {{ number_format((float) $item->unit_price, 0, ',', '.') }}
+                                    <span class="text-xs text-slate-400">/{{ $item->unit }}</span>
                                 </td>
                                 <td class="py-3 text-right font-semibold text-slate-900">
                                     Rp {{ number_format((float) $item->subtotal, 0, ',', '.') }}

@@ -60,7 +60,7 @@ class ReportController extends Controller
             ->selectRaw('COALESCE(SUM((transaction_items.unit_price - transaction_items.purchase_price) * transaction_items.quantity), 0) as estimated_profit')
             ->first();
 
-        $totalItemsSold = (int) ($itemAggregates->total_items_sold ?? 0);
+        $totalItemsSold = (float) ($itemAggregates->total_items_sold ?? 0);
         $totalCost = (float) ($itemAggregates->total_cost ?? 0);
         $estimatedProfit = (float) ($itemAggregates->estimated_profit ?? 0);
 

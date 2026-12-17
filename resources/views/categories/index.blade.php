@@ -60,12 +60,12 @@
 
                 <div class="flex items-center gap-2 pt-1">
                     <button type="submit"
-                        class="inline-flex flex-1 items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700">
+                        class="inline-flex flex-1 items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition duration-150 hover:bg-emerald-700 hover:shadow-md">
                         {{ $editingCategory ? 'Simpan Perubahan' : 'Tambah Kategori' }}
                     </button>
                     @if ($editingCategory)
                         <a href="{{ route('categories.index') }}"
-                            class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+                            class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition duration-150 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900">
                             Batal
                         </a>
                     @endif
@@ -113,11 +113,13 @@
                                             Edit
                                         </a>
                                         <form method="POST" action="{{ route('categories.destroy', $category) }}"
-                                            onsubmit="return confirm('Hapus kategori {{ addslashes($category->name) }}? Barang di kategori ini tetap tersimpan tanpa kategori.');">
+                                            data-confirm="Hapus kategori {{ $category->name }}? Barang di kategori ini tetap tersimpan tanpa kategori."
+                                            data-confirm-title="Hapus Kategori?"
+                                            data-confirm-button="Ya, Hapus">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
-                                                class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50">
+                                                class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 transition duration-150 hover:border-rose-300 hover:bg-rose-600 hover:text-white">
                                                 Hapus
                                             </button>
                                         </form>

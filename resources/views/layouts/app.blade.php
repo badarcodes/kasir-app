@@ -97,8 +97,8 @@
                         </svg>
                     </div>
                     <div>
-                        <span class="block text-sm font-bold tracking-tight text-slate-900">Kasir Toko</span>
-                        <span class="block text-[11px] font-medium text-slate-400">Point of Sale</span>
+                        <span class="block text-sm font-bold tracking-tight text-slate-900">Kasir Toko Kue</span>
+                        <span class="block text-[11px] font-medium text-slate-400">Bakery POS</span>
                     </div>
                 </a>
                 <button type="button" onclick="toggleSidebar(false)"
@@ -145,10 +145,14 @@
                             <p class="truncate text-[11px] text-slate-400">{{ auth()->user()->email }}</p>
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}"
+                        data-confirm="Anda yakin ingin keluar dari aplikasi Kasir Toko?"
+                        data-confirm-title="Keluar Aplikasi"
+                        data-confirm-button="Ya, Keluar"
+                        data-confirm-icon="question">
                         @csrf
                         <button type="submit" title="Keluar"
-                            class="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
+                            class="cursor-pointer rounded-lg p-1.5 text-slate-400 transition duration-150 hover:bg-rose-50 hover:text-rose-600">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
                             </svg>
@@ -184,27 +188,11 @@
                     <span class="hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 sm:inline-flex">
                         {{ now()->translatedFormat('l, d F Y') }}
                     </span>
-                    <a href="{{ route('cashier.index') }}"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        <span>Kasir</span>
-                    </a>
                 </div>
             </header>
 
             <!-- Content -->
             <main class="flex-1 p-4 sm:p-6 lg:p-8">
-                @if (session('status'))
-                    <div class="mb-6 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                        <svg class="h-4 w-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>{{ session('status') }}</span>
-                    </div>
-                @endif
-
                 @yield('content')
             </main>
         </div>
@@ -222,6 +210,22 @@
                 backdrop.classList.add('hidden');
             }
         }
+
+        @if (session('status'))
+            window.addEventListener('DOMContentLoaded', () => {
+                if (window.showToast) {
+                    window.showToast('success', @json(session('status')));
+                }
+            });
+        @endif
+
+        @if (session('error'))
+            window.addEventListener('DOMContentLoaded', () => {
+                if (window.showToast) {
+                    window.showToast('error', @json(session('error')));
+                }
+            });
+        @endif
     </script>
 </body>
 </html>

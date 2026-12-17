@@ -33,7 +33,9 @@ class CashierController extends Controller
             'category_name' => $product->category?->name ?? 'Tanpa Kategori',
             'unit' => $product->unit,
             'selling_price' => (float) $product->selling_price,
-            'stock' => $product->stock,
+            'selling_price_kg' => (float) $product->selling_price_kg,
+            'stock' => (float) $product->stock,
+            'stock_kg' => (float) $product->stock_kg,
         ])->values();
 
         return view('cashier.index', compact('products', 'categories', 'productCatalog'));
@@ -48,29 +50,47 @@ class CashierController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.unit' => ['nullable', 'in:pcs,kg'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.05'],
         ], [
             'items.required' => 'Keranjang belanja tidak boleh kosong.',
-            'items.min' => 'Pilih minimal satu barang untuk diproses.',
+            'items.min' => 'Pilih minimal satu kue untuk diproses.',
             'paid_amount.required' => 'Nominal pembayaran wajib diisi.',
             'paid_amount.numeric' => 'Nominal pembayaran harus berupa angka.',
             'payment_method.in' => 'Metode pembayaran tidak valid.',
         ]);
 
-        // Gabungkan item dengan product_id yang sama agar validasi stok akurat
-        $requestedQuantities = [];
+        // Gabungkan item berdasarkan (product_id, unit) agar validasi stok akurat
+        $groupedItems = [];
+        $productIds = [];
         foreach ($validated['items'] as $item) {
             $productId = (int) $item['product_id'];
-            $quantity = (int) $item['quantity'];
-            $requestedQuantities[$productId] = ($requestedQuantities[$productId] ?? 0) + $quantity;
+            $unit = $item['unit'] ?? 'pcs';
+            $quantity = round((float) $item['quantity'], 2);
+
+            if ($unit === 'pcs') {
+                $quantity = (float) max(1, (int) round($quantity));
+            }
+
+            $key = "{$productId}_{$unit}";
+            if (! isset($groupedItems[$key])) {
+                $groupedItems[$key] = [
+                    'product_id' => $productId,
+                    'unit' => $unit,
+                    'quantity' => 0.0,
+                ];
+            }
+
+            $groupedItems[$key]['quantity'] = round($groupedItems[$key]['quantity'] + $quantity, 2);
+            $productIds[$productId] = $productId;
         }
-        ksort($requestedQuantities);
+        ksort($productIds);
 
         $paidAmount = round((float) $validated['paid_amount'], 2);
 
-        $transaction = DB::transaction(function () use ($validated, $requestedQuantities, $paidAmount, $request): Transaction {
+        $transaction = DB::transaction(function () use ($validated, $groupedItems, $productIds, $paidAmount, $request): Transaction {
             $lockedProducts = Product::query()
-                ->whereIn('id', array_keys($requestedQuantities))
+                ->whereIn('id', array_values($productIds))
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
@@ -79,22 +99,49 @@ class CashierController extends Controller
             $subtotal = 0.0;
             $preparedItems = [];
 
-            foreach ($requestedQuantities as $productId => $quantity) {
-                $product = $lockedProducts->get($productId);
+            foreach ($groupedItems as $entry) {
+                $product = $lockedProducts->get($entry['product_id']);
+                $unit = $entry['unit'];
+                $quantity = $entry['quantity'];
 
                 if (! $product || ! $product->is_active) {
                     throw ValidationException::withMessages([
-                        'items' => 'Salah satu barang tidak tersedia atau sudah tidak aktif.',
+                        'items' => 'Salah satu kue tidak tersedia atau sudah tidak aktif.',
                     ]);
                 }
 
-                if ($product->stock < $quantity) {
-                    throw ValidationException::withMessages([
-                        'items' => "Stok {$product->name} tidak mencukupi (tersedia {$product->stock} {$product->unit}).",
-                    ]);
+                if ($unit === 'kg') {
+                    if ((float) $product->selling_price_kg <= 0) {
+                        throw ValidationException::withMessages([
+                            'items' => "{$product->name} tidak dijual per kilo.",
+                        ]);
+                    }
+
+                    if ((float) $product->stock_kg + 0.0001 < $quantity) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok {$product->name} (per kg) tidak mencukupi (tersedia ".Product::formatQty($product->stock_kg).' kg).',
+                        ]);
+                    }
+
+                    $unitPrice = (float) $product->selling_price_kg;
+                    $costPrice = (float) $product->purchase_price_kg;
+                } else {
+                    if ((float) $product->selling_price <= 0) {
+                        throw ValidationException::withMessages([
+                            'items' => "{$product->name} tidak dijual per pcs.",
+                        ]);
+                    }
+
+                    if ((float) $product->stock + 0.0001 < $quantity) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok {$product->name} (per pcs) tidak mencukupi (tersedia ".Product::formatQty($product->stock).' pcs).',
+                        ]);
+                    }
+
+                    $unitPrice = (float) $product->selling_price;
+                    $costPrice = (float) $product->purchase_price;
                 }
 
-                $unitPrice = (float) $product->selling_price;
                 $lineSubtotal = round($unitPrice * $quantity, 2);
                 $subtotal = round($subtotal + $lineSubtotal, 2);
 
@@ -102,7 +149,8 @@ class CashierController extends Controller
                     'product' => $product,
                     'product_id' => $product->id,
                     'product_name' => $product->name,
-                    'purchase_price' => (float) $product->purchase_price,
+                    'unit' => $unit,
+                    'purchase_price' => $costPrice,
                     'unit_price' => $unitPrice,
                     'quantity' => $quantity,
                     'subtotal' => $lineSubtotal,
@@ -141,13 +189,20 @@ class CashierController extends Controller
                     'transaction_id' => $transaction->id,
                     'product_id' => $item['product_id'],
                     'product_name' => $item['product_name'],
+                    'unit' => $item['unit'],
                     'purchase_price' => $item['purchase_price'],
                     'unit_price' => $item['unit_price'],
                     'quantity' => $item['quantity'],
                     'subtotal' => $item['subtotal'],
                 ]);
 
-                $item['product']->decrement('stock', $item['quantity']);
+                if ($item['unit'] === 'kg') {
+                    $newStockKg = max(0, round((float) $item['product']->stock_kg - $item['quantity'], 2));
+                    $item['product']->update(['stock_kg' => $newStockKg]);
+                } else {
+                    $newStockPcs = max(0, round((float) $item['product']->stock - $item['quantity'], 2));
+                    $item['product']->update(['stock' => $newStockPcs]);
+                }
             }
 
             return $transaction;

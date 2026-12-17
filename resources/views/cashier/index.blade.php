@@ -2,19 +2,24 @@
 
 @section('title', 'Transaksi Kasir')
 @section('page_title', 'Transaksi Kasir')
-@section('page_subtitle', 'Pilih barang, atur jumlah di keranjang, dan selesaikan pembayaran')
+@section('page_subtitle', 'Pilih kue (per pcs atau per kg), atur jumlah di keranjang, dan selesaikan pembayaran')
 
 @section('content')
     <div class="space-y-5">
         @if ($errors->any())
-            <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                <p class="font-semibold">Transaksi gagal diproses:</p>
-                <ul class="mt-1 list-disc pl-5 text-xs">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
+            <script>
+                window.addEventListener('DOMContentLoaded', () => {
+                    if (window.Swal) {
+                        window.Swal.fire({
+                            icon: 'error',
+                            title: 'Transaksi Gagal',
+                            text: @json($errors->first()),
+                            confirmButtonColor: '#059669',
+                            confirmButtonText: 'Mengerti',
+                        });
+                    }
+                });
+            </script>
         @endif
 
         @if (session('last_transaction'))
@@ -45,11 +50,11 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <a href="{{ $lastTx['receipt_url_58'] }}" target="_blank"
-                                class="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white transition hover:bg-emerald-700">
+                                class="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white transition duration-150 hover:bg-emerald-700">
                                 Cetak 58mm
                             </a>
                             <a href="{{ $lastTx['receipt_url_80'] }}" target="_blank"
-                                class="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 font-semibold text-emerald-700 transition hover:bg-emerald-50">
+                                class="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 font-semibold text-emerald-700 transition duration-150 hover:bg-emerald-100">
                                 Cetak 80mm
                             </a>
                         </div>
@@ -67,7 +72,7 @@
         @endif
 
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-            <!-- Katalog Barang -->
+            <!-- Katalog Kue -->
             <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs xl:col-span-2">
                 <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div class="relative flex-1">
@@ -75,7 +80,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                         </svg>
                         <input id="pos-search" type="text"
-                            placeholder="Cari nama atau ketik kode barang (Enter untuk tambah)..."
+                            placeholder="Cari nama atau ketik kode kue..."
                             class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10">
                     </div>
 
@@ -89,16 +94,16 @@
                 </div>
 
                 <div class="mb-3 flex items-center justify-between text-xs text-slate-400">
-                    <span id="pos-catalog-count">{{ $products->count() }} barang tersedia</span>
-                    <span>Klik barang untuk menambahkan ke keranjang</span>
+                    <span id="pos-catalog-count">{{ $products->count() }} kue tersedia</span>
+                    <span>Pilih tombol <strong class="text-slate-600">+ Pcs</strong> atau <strong class="text-amber-700">+ Kg</strong> pada kue</span>
                 </div>
 
-                <div id="pos-product-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <!-- Rendered dynamically via JS from $productCatalog -->
+                <div id="pos-product-grid" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                    <!-- Rendered dynamically via JS -->
                 </div>
 
                 <div id="pos-empty-catalog" class="hidden rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-12 text-center text-sm text-slate-400">
-                    Barang tidak ditemukan. Coba kata kunci atau kode lain.
+                    Kue tidak ditemukan. Coba kata kunci atau kode lain.
                 </div>
             </div>
 
@@ -110,7 +115,7 @@
                         <p id="cart-item-count" class="text-xs text-slate-400">0 item dipilih</p>
                     </div>
                     <button type="button" id="btn-clear-cart"
-                        class="hidden text-xs font-medium text-rose-600 transition hover:text-rose-700">
+                        class="hidden rounded-lg px-2 py-1 text-xs font-medium text-rose-600 transition duration-150 hover:bg-rose-50 hover:text-rose-700">
                         Kosongkan
                     </button>
                 </div>
@@ -118,10 +123,10 @@
                 <!-- Cart List -->
                 <div id="cart-empty" class="my-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
                     <p class="text-sm font-medium text-slate-500">Keranjang masih kosong</p>
-                    <p class="mt-1 text-xs text-slate-400">Pilih barang di sebelah kiri untuk mulai transaksi.</p>
+                    <p class="mt-1 text-xs text-slate-400">Pilih kue (per pcs atau per kg) di sebelah kiri.</p>
                 </div>
 
-                <div id="cart-items-container" class="hidden max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                <div id="cart-items-container" class="hidden max-h-80 space-y-2.5 overflow-y-auto pr-1">
                     <!-- Cart item rows -->
                 </div>
 
@@ -174,15 +179,15 @@
                             </label>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" onclick="setExactPayment()"
-                                    class="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100">
+                                    class="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 transition duration-150 hover:bg-emerald-600 hover:text-white">
                                     Uang Pas
                                 </button>
                                 <button type="button" onclick="addPaymentAmount(50000)"
-                                    class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-200">
+                                    class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition duration-150 hover:bg-slate-800 hover:text-white">
                                     +50rb
                                 </button>
                                 <button type="button" onclick="addPaymentAmount(100000)"
-                                    class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-200">
+                                    class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition duration-150 hover:bg-slate-800 hover:text-white">
                                     +100rb
                                 </button>
                             </div>
@@ -200,7 +205,7 @@
                     </div>
 
                     <button id="btn-submit-checkout" type="submit" disabled
-                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none">
+                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition duration-150 hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none">
                         <span>Proses Transaksi</span>
                     </button>
                 </form>
@@ -210,7 +215,7 @@
 
     <script>
         const PRODUCTS = @json($productCatalog);
-        const cart = new Map();
+        const cart = new Map(); // key: `${productId}_${unit}`
 
         const searchInput = document.getElementById('pos-search');
         const categoryFilter = document.getElementById('pos-category-filter');
@@ -236,6 +241,11 @@
             return 'Rp ' + Math.round(amount).toLocaleString('id-ID');
         }
 
+        function formatQty(val) {
+            const num = Math.round(Number(val) * 100) / 100;
+            return num.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+        }
+
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
@@ -257,7 +267,7 @@
 
         function renderCatalog() {
             const filtered = getFilteredProducts();
-            catalogCount.textContent = `${filtered.length} barang ditampilkan`;
+            catalogCount.textContent = `${filtered.length} kue ditampilkan`;
 
             if (filtered.length === 0) {
                 productGrid.innerHTML = '';
@@ -267,84 +277,129 @@
 
             emptyCatalog.classList.add('hidden');
             productGrid.innerHTML = filtered.map(product => {
-                const inCart = cart.get(product.id)?.quantity || 0;
-                const remaining = Math.max(0, product.stock - inCart);
-                const disabled = remaining <= 0;
+                const hasPcs = product.selling_price > 0;
+                const hasKg = product.selling_price_kg > 0;
+
+                const inCartPcs = cart.get(`${product.id}_pcs`)?.quantity || 0;
+                const inCartKg = cart.get(`${product.id}_kg`)?.quantity || 0;
+                const remPcs = Math.max(0, Math.round((product.stock - inCartPcs) * 100) / 100);
+                const remKg = Math.max(0, Math.round((product.stock_kg - inCartKg) * 100) / 100);
 
                 return `
-                    <button type="button"
-                        onclick="addToCart(${product.id})"
-                        ${disabled ? 'disabled' : ''}
-                        class="group flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${disabled
-                            ? 'cursor-not-allowed border-slate-100 bg-slate-50 opacity-60'
-                            : 'border-slate-200/80 bg-white hover:border-emerald-400 hover:shadow-sm'}">
+                    <div class="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-3.5 transition hover:border-emerald-300 hover:shadow-xs">
                         <div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-mono text-[11px] font-semibold text-slate-400">${escapeHtml(product.sku)}</span>
-                                <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold ${remaining === 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}">
-                                    Stok: ${remaining}
-                                </span>
+                                <span class="text-[11px] text-slate-400">${escapeHtml(product.category_name)}</span>
                             </div>
-                            <p class="mt-1.5 line-clamp-2 text-sm font-semibold text-slate-800 group-hover:text-emerald-700">
+                            <p class="mt-1 line-clamp-2 text-sm font-semibold text-slate-900">
                                 ${escapeHtml(product.name)}
                             </p>
-                            <p class="mt-0.5 text-[11px] text-slate-400">${escapeHtml(product.category_name)}</p>
                         </div>
-                        <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
-                            <span class="text-sm font-bold text-slate-900">${formatRupiah(product.selling_price)}</span>
-                            <span class="text-xs font-semibold text-emerald-600">${inCart > 0 ? `${inCart} di keranjang` : '+ Tambah'}</span>
+
+                        <div class="mt-3 space-y-2 border-t border-slate-100 pt-2.5">
+                            ${hasPcs ? `
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <span class="block text-xs font-bold text-slate-900">${formatRupiah(product.selling_price)}<span class="font-normal text-slate-400"> /pcs</span></span>
+                                        <span class="text-[11px] ${remPcs <= 0 ? 'text-rose-500' : 'text-slate-400'}">Stok: ${formatQty(remPcs)} pcs</span>
+                                    </div>
+                                    <button type="button"
+                                        onclick="addToCart(${product.id}, 'pcs')"
+                                        ${remPcs <= 0 ? 'disabled' : ''}
+                                        class="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition duration-150 hover:bg-emerald-600 hover:text-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
+                                        + Pcs
+                                    </button>
+                                </div>
+                            ` : ''}
+
+                            ${hasKg ? `
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <span class="block text-xs font-bold text-amber-800">${formatRupiah(product.selling_price_kg)}<span class="font-normal text-amber-700/70"> /kg</span></span>
+                                        <span class="text-[11px] ${remKg <= 0 ? 'text-rose-500' : 'text-slate-400'}">Stok: ${formatQty(remKg)} kg</span>
+                                    </div>
+                                    <button type="button"
+                                        onclick="addToCart(${product.id}, 'kg')"
+                                        ${remKg <= 0 ? 'disabled' : ''}
+                                        class="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition duration-150 hover:bg-amber-600 hover:text-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
+                                        + Kg
+                                    </button>
+                                </div>
+                            ` : ''}
                         </div>
-                    </button>
+                    </div>
                 `;
             }).join('');
         }
 
-        function addToCart(productId) {
+        function addToCart(productId, unit) {
             const product = PRODUCTS.find(p => p.id === productId);
-            if (!product || product.stock <= 0) return;
+            if (!product) return;
 
-            const existing = cart.get(productId);
+            const maxStock = unit === 'kg' ? product.stock_kg : product.stock;
+            const unitPrice = unit === 'kg' ? product.selling_price_kg : product.selling_price;
+            const step = unit === 'kg' ? 0.5 : 1;
+
+            if (unitPrice <= 0 || maxStock <= 0) return;
+
+            const key = `${productId}_${unit}`;
+            const existing = cart.get(key);
+
             if (existing) {
-                if (existing.quantity >= product.stock) return;
-                existing.quantity += 1;
+                const nextQty = Math.round((existing.quantity + step) * 100) / 100;
+                if (existing.quantity >= maxStock) return;
+                existing.quantity = Math.min(nextQty, maxStock);
             } else {
-                cart.set(productId, { product, quantity: 1 });
+                const initialQty = unit === 'kg' ? Math.min(0.5, maxStock) : 1;
+                cart.set(key, {
+                    key,
+                    product,
+                    unit,
+                    unitPrice,
+                    maxStock,
+                    quantity: initialQty,
+                });
             }
 
             renderAll();
         }
 
-        function updateQuantity(productId, newQty) {
-            const entry = cart.get(productId);
+        function updateQuantity(key, newQty) {
+            const entry = cart.get(key);
             if (!entry) return;
 
-            const parsed = parseInt(newQty, 10);
+            let parsed = parseFloat(newQty);
             if (isNaN(parsed) || parsed <= 0) {
-                cart.delete(productId);
+                cart.delete(key);
             } else {
-                entry.quantity = Math.min(parsed, entry.product.stock);
+                if (entry.unit === 'pcs') {
+                    parsed = Math.round(parsed);
+                } else {
+                    parsed = Math.round(parsed * 100) / 100;
+                }
+                entry.quantity = Math.min(parsed, entry.maxStock);
             }
 
             renderAll();
         }
 
-        function removeFromCart(productId) {
-            cart.delete(productId);
+        function removeFromCart(key) {
+            cart.delete(key);
             renderAll();
         }
 
         function getCartTotal() {
             let total = 0;
-            cart.forEach(({ product, quantity }) => {
-                total += product.selling_price * quantity;
+            cart.forEach((entry) => {
+                total += Math.round(entry.unitPrice * entry.quantity);
             });
             return total;
         }
 
         function renderCart() {
             const entries = Array.from(cart.values());
-            const totalUnits = entries.reduce((sum, item) => sum + item.quantity, 0);
-            cartItemCount.textContent = `${entries.length} jenis (${totalUnits} item)`;
+            cartItemCount.textContent = `${entries.length} baris item dipilih`;
 
             if (entries.length === 0) {
                 cartEmpty.classList.remove('hidden');
@@ -357,33 +412,54 @@
                 cartItemsContainer.classList.remove('hidden');
                 clearCartBtn.classList.remove('hidden');
 
-                cartItemsContainer.innerHTML = entries.map(({ product, quantity }) => {
-                    const lineSubtotal = product.selling_price * quantity;
+                cartItemsContainer.innerHTML = entries.map((entry) => {
+                    const lineSubtotal = Math.round(entry.unitPrice * entry.quantity);
+                    const step = entry.unit === 'kg' ? 0.25 : 1;
+                    const badgeClass = entry.unit === 'kg'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100 text-emerald-700';
+
                     return `
                         <div class="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
-                                    <p class="truncate text-xs font-semibold text-slate-800">${escapeHtml(product.name)}</p>
-                                    <p class="text-[11px] text-slate-400">${formatRupiah(product.selling_price)} / ${escapeHtml(product.unit)}</p>
+                                    <div class="flex items-center gap-1.5">
+                                        <p class="truncate text-xs font-semibold text-slate-800">${escapeHtml(entry.product.name)}</p>
+                                        <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${badgeClass}">${entry.unit}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400">${formatRupiah(entry.unitPrice)} / ${entry.unit}</p>
                                 </div>
-                                <button type="button" onclick="removeFromCart(${product.id})"
-                                    class="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                <button type="button" onclick="removeFromCart('${entry.key}')"
+                                    class="rounded-md p-1 text-slate-400 transition duration-150 hover:bg-rose-50 hover:text-rose-600"
                                     title="Hapus dari keranjang">
                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                     </svg>
                                 </button>
                             </div>
+
+                            ${entry.unit === 'kg' ? `
+                                <div class="mt-2 flex items-center gap-1">
+                                    ${[0.25, 0.5, 1].map(preset => `
+                                        <button type="button" onclick="updateQuantity('${entry.key}', ${preset})"
+                                            ${preset > entry.maxStock ? 'disabled' : ''}
+                                            class="rounded-md border border-amber-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-amber-800 transition duration-150 hover:bg-amber-600 hover:text-white disabled:opacity-40">
+                                            ${preset} kg
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+
                             <div class="mt-2.5 flex items-center justify-between gap-2">
                                 <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white">
-                                    <button type="button" onclick="updateQuantity(${product.id}, ${quantity - 1})"
-                                        class="px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100">&minus;</button>
-                                    <input type="number" min="1" max="${product.stock}" value="${quantity}"
-                                        onchange="updateQuantity(${product.id}, this.value)"
-                                        class="w-12 border-x border-slate-200 py-1 text-center text-xs font-semibold text-slate-800 focus:outline-none">
-                                    <button type="button" onclick="updateQuantity(${product.id}, ${quantity + 1})"
-                                        ${quantity >= product.stock ? 'disabled' : ''}
-                                        class="px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40">+</button>
+                                    <button type="button" onclick="updateQuantity('${entry.key}', ${Math.round((entry.quantity - step) * 100) / 100})"
+                                        class="px-2.5 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-100">&minus;</button>
+                                    <input type="number" min="${step}" max="${entry.maxStock}" step="${step}" value="${entry.quantity}"
+                                        onchange="updateQuantity('${entry.key}', this.value)"
+                                        class="w-14 border-x border-slate-200 py-1 text-center text-xs font-semibold text-slate-800 focus:outline-none">
+                                    <button type="button" onclick="updateQuantity('${entry.key}', ${Math.round((entry.quantity + step) * 100) / 100})"
+                                        ${entry.quantity >= entry.maxStock ? 'disabled' : ''}
+                                        class="px-2.5 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-40">+</button>
                                 </div>
                                 <span class="text-xs font-bold text-slate-900">${formatRupiah(lineSubtotal)}</span>
                             </div>
@@ -391,9 +467,10 @@
                     `;
                 }).join('');
 
-                hiddenInputsContainer.innerHTML = entries.map(({ product, quantity }, idx) => `
-                    <input type="hidden" name="items[${idx}][product_id]" value="${product.id}">
-                    <input type="hidden" name="items[${idx}][quantity]" value="${quantity}">
+                hiddenInputsContainer.innerHTML = entries.map((entry, idx) => `
+                    <input type="hidden" name="items[${idx}][product_id]" value="${entry.product.id}">
+                    <input type="hidden" name="items[${idx}][unit]" value="${entry.unit}">
+                    <input type="hidden" name="items[${idx}][quantity]" value="${entry.quantity}">
                 `).join('');
             }
 
@@ -452,26 +529,34 @@
         }
 
         searchInput.addEventListener('input', renderCatalog);
-        searchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const keyword = searchInput.value.trim().toLowerCase();
-                if (!keyword) return;
-                const exactSku = PRODUCTS.find(p => p.sku.toLowerCase() === keyword && p.stock > 0);
-                const matches = getFilteredProducts().filter(p => p.stock > 0);
-                const target = exactSku || (matches.length === 1 ? matches[0] : null);
-                if (target) {
-                    addToCart(target.id);
-                    searchInput.select();
-                }
-            }
-        });
         categoryFilter.addEventListener('change', renderCatalog);
         paidAmountInput.addEventListener('input', updateTotals);
         clearCartBtn.addEventListener('click', () => {
-            cart.clear();
-            paidAmountInput.value = 0;
-            renderAll();
+            if (cart.size === 0) return;
+
+            if (window.Swal) {
+                window.Swal.fire({
+                    title: 'Kosongkan Keranjang?',
+                    text: 'Semua kue di keranjang belanja akan dihapus.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Ya, Kosongkan',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        cart.clear();
+                        paidAmountInput.value = 0;
+                        renderAll();
+                    }
+                });
+            } else {
+                cart.clear();
+                paidAmountInput.value = 0;
+                renderAll();
+            }
         });
 
         renderAll();
