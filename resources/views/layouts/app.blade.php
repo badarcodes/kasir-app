@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') — {{ config('app.name', 'Kasir Toko') }}</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('logo.ico') }}">
+    <link rel="shortcut icon" href="{{ asset('logo.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -97,8 +99,8 @@
                         </svg>
                     </div>
                     <div>
-                        <span class="block text-sm font-bold tracking-tight text-slate-900">Kasir Toko Kue</span>
-                        <span class="block text-[11px] font-medium text-slate-400">Bakery POS</span>
+                        <span class="block text-sm font-bold tracking-tight text-slate-900">Toko Kue</span>
+                        <span class="block text-[11px] font-medium text-slate-400">Jaya Baru</span>
                     </div>
                 </a>
                 <button type="button" onclick="toggleSidebar(false)"

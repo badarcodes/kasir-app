@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nota {{ $transaction->invoice_number }} ({{ $paperSize }})</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('logo.ico') }}">
+    <link rel="shortcut icon" href="{{ asset('logo.ico') }}">
     <style>
         @page {
             size: {{ $paperSize }} auto;
