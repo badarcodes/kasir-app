@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
     'store_phone',
     'store_address',
     'receipt_footer',
+    'receipt_paper_size',
 ])]
 class StoreSetting extends Model
 {
@@ -17,6 +18,7 @@ class StoreSetting extends Model
     {
         return static::query()->first() ?? new static([
             'store_name' => config('app.name', 'Kasir Toko'),
+            'receipt_paper_size' => '58mm',
         ]);
     }
 }

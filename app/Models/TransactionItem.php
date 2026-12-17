@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'transaction_id',
     'product_id',
     'product_name',
+    'purchase_price',
     'unit_price',
     'quantity',
     'subtotal',
@@ -22,6 +23,7 @@ class TransactionItem extends Model
     protected function casts(): array
     {
         return [
+            'purchase_price' => 'decimal:2',
             'unit_price' => 'decimal:2',
             'quantity' => 'integer',
             'subtotal' => 'decimal:2',

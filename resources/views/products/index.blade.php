@@ -2,65 +2,138 @@
 
 @section('title', 'Data Barang')
 @section('page_title', 'Data Barang')
-@section('page_subtitle', 'Daftar seluruh produk yang tersedia di toko')
+@section('page_subtitle', 'Kelola daftar barang, harga, dan stok toko')
 
 @section('content')
-    <div class="rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
-            <div>
-                <h2 class="text-sm font-semibold text-slate-900">Daftar Barang</h2>
-                <p class="text-xs text-slate-400">Menampilkan {{ $products->count() }} barang terdaftar</p>
-            </div>
-            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
-                Modul CRUD siap dikembangkan
-            </span>
+    <div class="space-y-5">
+        <!-- Toolbar: Search, Filter & Tambah -->
+        <div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+            <form method="GET" action="{{ route('products.index') }}" class="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
+                <div class="relative flex-1 max-w-md">
+                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                    <input type="text" name="search" value="{{ $search }}"
+                        placeholder="Cari nama atau kode barang..."
+                        class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10">
+                </div>
+
+                <select name="category_id"
+                    class="rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-700 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10">
+                    <option value="">Semua Kategori</option>
+                    @foreach ($categories as $category)
+                        <option value="{{ $category->id }}" {{ (string) $categoryId === (string) $category->id ? 'selected' : '' }}>
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
+
+                <div class="flex items-center gap-2">
+                    <button type="submit"
+                        class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800">
+                        Cari
+                    </button>
+                    @if ($search !== '' || $categoryId)
+                        <a href="{{ route('products.index') }}"
+                            class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
+
+            <a href="{{ route('products.create') }}"
+                class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>Tambah Barang</span>
+            </a>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead>
-                    <tr class="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        <th class="px-6 py-3">SKU</th>
-                        <th class="px-6 py-3">Nama Barang</th>
-                        <th class="px-6 py-3">Kategori</th>
-                        <th class="px-6 py-3 text-right">Harga Beli</th>
-                        <th class="px-6 py-3 text-right">Harga Jual</th>
-                        <th class="px-6 py-3 text-right">Stok</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse ($products as $product)
-                        <tr class="transition hover:bg-slate-50/70">
-                            <td class="whitespace-nowrap px-6 py-3.5 font-mono text-xs font-medium text-slate-500">
-                                {{ $product->sku }}
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-3.5 font-medium text-slate-900">
-                                {{ $product->name }}
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-3.5 text-slate-600">
-                                {{ $product->category?->name ?? '-' }}
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-3.5 text-right text-slate-500">
-                                Rp {{ number_format((float) $product->purchase_price, 0, ',', '.') }}
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-3.5 text-right font-semibold text-slate-900">
-                                Rp {{ number_format((float) $product->selling_price, 0, ',', '.') }}
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-3.5 text-right">
-                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $product->isLowStock() ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
-                                    {{ $product->stock }} {{ $product->unit }}
-                                </span>
-                            </td>
+        <!-- Table -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+            <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-900">Daftar Barang</h2>
+                    <p class="text-xs text-slate-400">Menampilkan {{ $products->total() }} barang</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            <th class="px-6 py-3">Kode</th>
+                            <th class="px-6 py-3">Nama Barang</th>
+                            <th class="px-6 py-3">Kategori</th>
+                            <th class="px-6 py-3">Satuan</th>
+                            <th class="px-6 py-3 text-right">Harga Beli</th>
+                            <th class="px-6 py-3 text-right">Harga Jual</th>
+                            <th class="px-6 py-3 text-right">Stok</th>
+                            <th class="px-6 py-3 text-right">Aksi</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-sm text-slate-400">
-                                Belum ada data barang.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse ($products as $product)
+                            <tr class="transition hover:bg-slate-50/70">
+                                <td class="whitespace-nowrap px-6 py-3.5 font-mono text-xs font-semibold text-slate-600">
+                                    {{ $product->sku }}
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3.5 font-medium text-slate-900">
+                                    {{ $product->name }}
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3.5 text-slate-600">
+                                    {{ $product->category?->name ?? '-' }}
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3.5 text-slate-500">
+                                    {{ $product->unit }}
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3.5 text-right text-slate-500">
+                                    Rp {{ number_format((float) $product->purchase_price, 0, ',', '.') }}
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3.5 text-right font-semibold text-slate-900">
+                                    Rp {{ number_format((float) $product->selling_price, 0, ',', '.') }}
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3.5 text-right">
+                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $product->stock === 0 ? 'bg-rose-50 text-rose-700' : ($product->isLowStock() ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700') }}">
+                                        {{ $product->stock }}
+                                    </span>
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3.5 text-right">
+                                    <div class="inline-flex items-center gap-2">
+                                        <a href="{{ route('products.edit', $product) }}"
+                                            class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700">
+                                            Edit
+                                        </a>
+                                        <form method="POST" action="{{ route('products.destroy', $product) }}"
+                                            onsubmit="return confirm('Hapus barang {{ addslashes($product->name) }}?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 transition hover:bg-rose-50">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8" class="px-6 py-12 text-center text-sm text-slate-400">
+                                    Tidak ada barang yang cocok dengan pencarian Anda.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if ($products->hasPages())
+                <div class="border-t border-slate-100 px-6 py-4">
+                    {{ $products->links() }}
+                </div>
+            @endif
         </div>
     </div>
 @endsection

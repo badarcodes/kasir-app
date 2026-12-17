@@ -112,6 +112,7 @@ class InitialSampleSeeder extends Seeder
                 $preparedItems[] = [
                     'product_id' => $product->id,
                     'product_name' => $product->name,
+                    'purchase_price' => $product->purchase_price,
                     'unit_price' => $product->selling_price,
                     'quantity' => $line['qty'],
                     'subtotal' => $lineSubtotal,
